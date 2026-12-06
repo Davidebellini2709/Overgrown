@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Overgrown — Davide Bellini</title>
+    <meta
+      name="description"
+      content="Overgrown, an interactive audiovisual installation about the atmosphere of the Pacific Northwest, by Davide Bellini."
+    />
+    <meta name="theme-color" content="#0d0f0e" />
+
+    <style>
+      :root {
+        --bg: #0d0f0e;
+        --fg: #e9e6dc;
+        --muted: #8f8c83;
+        --line: rgba(233, 230, 220, 0.14);
+        --amber: #e8b27a;
+        --sans: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+        --pad: clamp(20px, 4vw, 56px);
+        --max: 1600px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font: 400 17px/1.6 var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+      a {
+        color: inherit;
+        text-decoration-color: var(--line);
+        text-underline-offset: 3px;
+      }
+      a:hover {
+        color: var(--amber);
+        text-decoration-color: currentColor;
+      }
+      img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .wrap {
+        max-width: var(--max);
+        margin: 0 auto;
+        padding: 0 var(--pad);
+      }
+
+      /* ---------- header ---------- */
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        background: linear-gradient(var(--bg) 60%, rgba(13, 15, 14, 0));
+      }
+      header .wrap {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        padding-top: 22px;
+        padding-bottom: 26px;
+      }
+      .logo {
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-decoration: none;
+      }
+      nav {
+        display: flex;
+        gap: clamp(14px, 2.4vw, 34px);
+      }
+      nav a {
+        text-decoration: none;
+        color: var(--muted);
+      }
+      nav a:hover {
+        color: var(--fg);
+      }
+
+      /* ---------- the live piece, where the hero video would be ---------- */
+      .hero {
+        max-width: var(--max);
+        margin: 0 auto;
+        padding: 0 var(--pad);
+      }
+      #sketch-holder {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #05080a;
+        overflow: hidden;
+      }
+      .hero-note {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding-top: 12px;
+      }
+      .hero-note button {
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: inherit;
+        color: var(--fg);
+        background: none;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        padding: 0 0 2px;
+        cursor: pointer;
+      }
+      .hero-note button:hover {
+        color: var(--amber);
+        border-color: currentColor;
+      }
+
+      /* ---------- title block: text on the left, project facts on the right ---------- */
+      .intro {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 24px var(--pad);
+        padding-top: clamp(56px, 8vw, 120px);
+      }
+      .intro .text {
+        grid-column: 1 / span 7;
+      }
+      .intro .facts {
+        grid-column: 9 / span 4;
+      }
+      h1 {
+        font-size: clamp(54px, 9vw, 140px);
+        line-height: 0.92;
+        letter-spacing: -0.035em;
+        font-weight: 700;
+        margin: 0 0 28px;
+      }
+      .catch {
+        font-size: clamp(22px, 2.3vw, 32px);
+        line-height: 1.25;
+        font-weight: 700;
+        font-style: italic;
+        margin: 0 0 24px;
+      }
+      .lead {
+        font-size: clamp(18px, 1.5vw, 21px);
+        color: var(--fg);
+        margin: 0;
+        max-width: 40em;
+      }
+      dl {
+        margin: 6px 0 0;
+        border-top: 1px solid var(--line);
+      }
+      dl div {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      dt {
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 2px;
+      }
+      dd {
+        margin: 0;
+      }
+      .caps {
+        text-transform: uppercase;
+        font-size: 14px;
+        letter-spacing: 0.04em;
+      }
+
+      /* ---------- body text sections ---------- */
+      section {
+        scroll-margin-top: 80px;
+      }
+      .block {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 0 var(--pad);
+        padding: clamp(48px, 7vw, 110px) 0 0;
+      }
+      .block .label {
+        grid-column: 1 / span 3;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        padding-top: 6px;
+      }
+      .block .body {
+        grid-column: 4 / span 7;
+      }
+      .block .body p {
+        margin: 0 0 1.1em;
+      }
+      .block h2 {
+        font-size: clamp(26px, 2.6vw, 38px);
+        line-height: 1.15;
+        letter-spacing: -0.015em;
+        margin: 0 0 22px;
+        font-weight: 700;
+      }
+      .block h3 {
+        font-size: 13px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 400;
+        margin: 34px 0 10px;
+      }
+
+      /* ---------- photographs ---------- */
+      figure {
+        margin: 0;
+      }
+      figcaption {
+        display: flex;
+        gap: 14px;
+        font-size: 12px;
+        color: var(--muted);
+        padding-top: 10px;
+      }
+      figcaption b {
+        font-weight: 400;
+        letter-spacing: 0.08em;
+        color: var(--fg);
+        white-space: nowrap;
+      }
+      .plates {
+        display: grid;
+        gap: clamp(14px, 2vw, 28px);
+        padding-top: clamp(48px, 7vw, 110px);
+      }
+      .plates.two {
+        grid-template-columns: 1fr 1fr;
+      }
+      .plates.tall {
+        grid-template-columns: 1fr 1fr;
+        max-width: 1150px;
+        margin: 0 auto;
+      }
+
+      /* ---------- pull quote ---------- */
+      blockquote {
+        margin: 0;
+        padding: clamp(64px, 9vw, 140px) 0 0;
+      }
+      blockquote p {
+        font-size: clamp(28px, 3.6vw, 54px);
+        line-height: 1.12;
+        letter-spacing: -0.02em;
+        font-weight: 700;
+        font-style: italic;
+        max-width: 20em;
+        margin: 0 0 16px;
+      }
+      blockquote cite {
+        font-style: normal;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      /* ---------- instructions and credits: label and value rows ---------- */
+      .rows {
+        margin: 8px 0 0;
+        border-top: 1px solid var(--line);
+      }
+      .rows div {
+        display: grid;
+        grid-template-columns: 11em 1fr;
+        gap: 20px;
+        padding: 13px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .rows dt {
+        margin: 0;
+        padding-top: 3px;
+      }
+      kbd {
+        font: 600 13px/1 var(--sans);
+        color: var(--bg);
+        background: var(--fg);
+        border-radius: 3px;
+        padding: 3px 7px;
+        margin-right: 4px;
+      }
+
+      /* ---------- footer ---------- */
+      footer {
+        margin-top: clamp(80px, 10vw, 160px);
+        border-top: 1px solid var(--line);
+      }
+      footer .wrap {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        flex-wrap: wrap;
+        padding-top: 22px;
+        padding-bottom: 40px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+
+      @media (max-width: 860px) {
+        .intro .text,
+        .intro .facts,
+        .block .label,
+        .block .body {
+          grid-column: 1 / -1;
+        }
+        .block .label {
+          padding-bottom: 14px;
+        }
+        .plates.two,
+        .plates.tall {
+          grid-template-columns: 1fr;
+        }
+        .rows div {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+        nav a:nth-child(n + 3) {
+          display: none;
+        }
+      }
+    </style>
+
+    <!-- p5.js, version 2.3.3 -->
+    <script src="https://cdn.jsdelivr.net/npm/p5@2.3.3/lib/p5.min.js"></script>
+
+    <!-- The installation. Modular: one file per part. Keep these lines in this order. -->
+    <script src="util.js"></script>
+    <!-- shared helpers, painted sprites -->
+    <script src="config.js"></script>
+    <!-- the songs, what is in the scene, moments of the day -->
+    <script src="audio.js"></script>
+    <!-- plays and listens to the music -->
+    <script src="core.js"></script>
+    <!-- the engine: camera, time of day, weather, fog -->
+    <script src="atmosphere.js"></script>
+    <!-- sky, light through the trees, dust, rain, film -->
+    <script src="forest.js"></script>
+    <!-- trees, ferns, fallen logs, forest floor -->
+    <script src="road.js"></script>
+    <!-- roads, the diner, the body shop, the general store -->
+    <script src="creatures.js"></script>
+    <!-- deer, bears, crows, old wrecks -->
+    <script src="camera.js"></script>
+    <!-- optional: the webcam, shared by the two below -->
+    <script src="headtrack.js"></script>
+    <!-- optional: head tracking (key C) -->
+    <script src="handtrack.js"></script>
+    <!-- optional: hand gestures (key G) -->
+  </head>
+
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="logo" href="#top">Overgrown</a>
+        <nav>
+          <a href="#experience">Experience</a>
+          <a href="#concept">Concept</a>
+          <a href="#instructions">Instructions</a>
+          <a href="#about">About</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- THE PIECE: p5 places its canvas here -->
+      <section id="experience" class="hero">
+        <div id="sketch-holder"></div>
+        <div class="hero-note">
+          <span>Press play · best with headphones or speakers</span>
+          <button type="button" onclick="toggleFullscreen()">Fullscreen</button>
+        </div>
+      </section>
+
+      <!-- TITLE, CATCHLINE, INTRO + FACTS -->
+      <div class="wrap">
+        <div class="intro">
+          <div class="text">
+            <h1>Overgrown</h1>
+            <p class="catch">
+              A misty walk through the Pacific Northwest that listens to the
+              music and answers your body.
+            </p>
+            <p class="lead">
+              Overgrown is an interactive audiovisual installation. It turns
+              years of photographs of the Pacific Northwest into a living forest
+              made of light, fog and sound, where old trees, rusty pickups and
+              faded roadside diners drift in and out of the mist.
+            </p>
+          </div>
+          <div class="facts">
+            <dl>
+              <div>
+                <dt>Year</dt>
+                <dd>2026</dd>
+              </div>
+              <div>
+                <dt>Type</dt>
+                <dd>Interactive audiovisual installation</dd>
+              </div>
+              <div>
+                <dt>Specifications</dt>
+                <dd class="caps">
+                  Browser, p5.js, MediaPipe, webcam, projector, speakers
+                </dd>
+              </div>
+              <div>
+                <dt>Context</dt>
+                <dd>IAT 806, Simon Fraser University</dd>
+              </div>
+              <div>
+                <dt>Research</dt>
+                <dd>Rust and Wood, photographic series</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="plates">
+          <figure>
+            <img
+              src="images/img-001.jpg"
+              alt="A roadside diner with a red sign at the edge of a dark forest"
+              loading="lazy"
+            />
+            <figcaption>
+              <b>IMG. 001</b><span>Rust and Wood. Photo Davide Bellini</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <!-- CONCEPT AND ARTISTIC BACKGROUND -->
+        <section id="concept" class="block">
+          <div class="label">Concept</div>
+          <div class="body">
+            <h2>The atmosphere of a place, not its picture.</h2>
+            <p>
+              Overgrown comes after years of photographic research in the
+              Pacific Northwest, looking for one specific atmosphere. It grows
+              out of the imagery of Twin Peaks, where sublime nature meets decay
+              and the most ordinary places feel charged with mystery. A rusty
+              pickup at the edge of a forest. A diner with a sign faded by time.
+              Fog between old trees in the first light of the morning.
+            </p>
+            <p>
+              Photographs capture a moment, but they stay still. They have no
+              time, no sound, no space to move through and no way to answer the
+              viewer. Overgrown is a first step in a research project I want to
+              carry on over time, a study of how new artistic technologies and
+              interaction design can render the atmosphere of the Pacific
+              Northwest.
+            </p>
+          </div>
+        </section>
+
+        <div class="plates two">
+          <figure>
+            <img
+              src="images/img-002.jpg"
+              alt="Old cars parked in front of a barn"
+              loading="lazy"
+            />
+            <figcaption>
+              <b>IMG. 002</b><span>Rust and Wood. Photo Davide Bellini</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="images/img-003.jpg"
+              alt="A vintage truck under a wooden shelter"
+              loading="lazy"
+            />
+            <figcaption>
+              <b>IMG. 003</b><span>Rust and Wood. Photo Davide Bellini</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <blockquote>
+          <p>“Photographs capture a moment, but they stay still.”</p>
+          <cite>Davide Bellini</cite>
+        </blockquote>
+
+        <section class="block">
+          <div class="label">From photograph to forest</div>
+          <div class="body">
+            <h3>Light</h3>
+            <p>
+              I started from my own photographs to study the light of the
+              region. The low amber sun that cuts through the trunks at dawn,
+              the grey softness of an overcast day, the fog that swallows
+              everything after a few metres. Each moment of the day in the piece
+              is built from these images, and the forest moves through them on
+              its own, always starting at dawn.
+            </p>
+            <h3>Matter</h3>
+            <p>
+              The forest is not modelled but painted. Cedars, firs, hemlocks and
+              mossy maples are made of thousands of points of light, like a slow
+              long exposure. Now and then the trees open onto a two lane road
+              with a diner, an old body shop or a general store with blue neon
+              in the window, and deer, bears and abandoned cars appear like
+              apparitions.
+            </p>
+            <h3>Sound</h3>
+            <p>
+              The music drives everything. The forest listens to the tempo and
+              the energy of each song. Quiet passages stay still and foggy,
+              intense ones run and flood the trees with light, and every beat
+              becomes a step.
+            </p>
+            <h3>Tools</h3>
+            <p>
+              The piece runs in the browser with p5.js, and the head and hand
+              tracking use Google's MediaPipe. The code was written with the
+              help of Claude, an AI model by Anthropic, translating the
+              photographs and the ideas into this experience.
+            </p>
+          </div>
+        </section>
+
+        <div class="plates">
+          <figure>
+            <img
+              src="images/img-004.jpg"
+              alt="A closed roadside store at dusk under tall trees"
+              loading="lazy"
+            />
+            <figcaption>
+              <b>IMG. 004</b><span>Rust and Wood. Photo Davide Bellini</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="plates two">
+          <figure>
+            <img
+              src="images/img-005.jpg"
+              alt="An A frame cabin and an old trailer in a dark forest"
+              loading="lazy"
+            />
+            <figcaption>
+              <b>IMG. 005</b><span>Rust and Wood. Photo Davide Bellini</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="images/img-006.jpg"
+              alt="An abandoned car overgrown by the forest"
+              loading="lazy"
+            />
+            <figcaption>
+              <b>IMG. 006</b><span>Rust and Wood. Photo Davide Bellini</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="plates">
+          <figure>
+            <img
+              src="images/img-007.jpg"
+              alt="A curved tree trunk among ferns"
+              loading="lazy"
+            />
+            <figcaption>
+              <b>IMG. 007</b><span>Rust and Wood. Photo Davide Bellini</span>
+            </figcaption>
+          </figure>
+        </div>
+        <div class="plates tall">
+          <figure>
+            <img
+              src="images/img-008.jpg"
+              alt="Sunlight filtering through a forest"
+              loading="lazy"
+            />
+            <figcaption>
+              <b>IMG. 008</b
+              ><span>Bowen Island, British Columbia. Photo Davide Bellini</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <img
+              src="images/img-009.jpg"
+              alt="Low sun behind a trunk lighting a forest path"
+              loading="lazy"
+            />
+            <figcaption>
+              <b>IMG. 009</b
+              ><span>Bowen Island, British Columbia. Photo Davide Bellini</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <!-- INSTRUCTIONS -->
+        <section id="instructions" class="block">
+          <div class="label">Instructions</div>
+          <div class="body">
+            <h2>Press play and walk in.</h2>
+            <p>
+              The walk always begins at dawn. Everything else happens by itself,
+              following the music. The keys work while the pointer is over the
+              image. Head and hand tracking ask for the camera, run entirely in
+              the browser, and no image leaves your computer.
+            </p>
+            <dl class="rows">
+              <div>
+                <dt>Play</dt>
+                <dd>Press PLAY to start the music and the walk.</dd>
+              </div>
+              <div>
+                <dt>Fullscreen</dt>
+                <dd>Double click the image, or press <kbd>F</kbd>.</dd>
+              </div>
+              <div>
+                <dt>Look around</dt>
+                <dd>
+                  Press <kbd>C</kbd> and hold your head still for a second, then
+                  turn or tilt it to look around the forest.
+                </dd>
+              </div>
+              <div>
+                <dt>Hold time</dt>
+                <dd>
+                  Press <kbd>G</kbd> and show your hand. The more you close it,
+                  the slower everything gets. A closed fist stops time and the
+                  music. Open your hand to let it go.
+                </dd>
+              </div>
+              <div>
+                <dt>Next song</dt>
+                <dd>
+                  With <kbd>G</kbd> on, hold a thumb up for half a second, or
+                  clap slowly. The songs share one timeline, so the next one
+                  comes in at the same moment.
+                </dd>
+              </div>
+              <div>
+                <dt>Sound readings</dt>
+                <dd>Press <kbd>H</kbd>.</dd>
+              </div>
+              <div>
+                <dt>Start again</dt>
+                <dd>Press <kbd>P</kbd> to go back to the PLAY screen.</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section id="about" class="block">
+          <div class="label">About</div>
+          <div class="body">
+            <h2>Davide Bellini</h2>
+            <p>
+              Davide Bellini is an Italian photographer and interaction designer
+              based in Vancouver. His work follows the atmosphere of the Pacific
+              Northwest, its forests, its fog and the quiet roadside places at
+              their edges. Overgrown is the first chapter of a longer research
+              on how interactive technologies can carry a place's atmosphere
+              further than a photograph.
+            </p>
+            <!-- Add your links here, for example:
+          <p><a href="mailto:you@example.com">Email</a> · <a href="https://instagram.com/yourname">Instagram</a></p> -->
+            <h3>Credits</h3>
+            <dl class="rows">
+              <div>
+                <dt>Concept, photography</dt>
+                <dd>Davide Bellini</dd>
+              </div>
+              <div>
+                <dt>Code</dt>
+                <dd>Davide Bellini with Claude (Anthropic)</dd>
+              </div>
+              <div>
+                <dt>Music</dt>
+                <dd>Mall Grab, Liverpool Street In The Rain</dd>
+              </div>
+              <div>
+                <dt>Libraries</dt>
+                <dd>
+                  <a href="https://p5js.org">p5.js</a>,
+                  <a href="https://ai.google.dev/edge/mediapipe">MediaPipe</a>
+                </dd>
+              </div>
+              <div>
+                <dt>Inspiration</dt>
+                <dd>
+                  Twin Peaks, the Pacific Northwest,
+                  <a
+                    href="https://marshmallowlaserfeast.com/project/treehugger-wawona/"
+                    >Treehugger: Wawona</a
+                  >
+                  by Marshmallow Laser Feast
+                </dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>© 2026 Davide Bellini</span>
+        <span><a href="#experience">Back to the forest ↑</a></span>
+      </div>
+    </footer>
+  </body>
+</html>
