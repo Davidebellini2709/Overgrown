@@ -1,30 +1,30 @@
-// CANOPY — audio.js
-// Plays the songs of the installation (CONFIG.tracks) and listens to them with the browser's Web Audio API.
-// Every reading is 0..1.
+// ==================================================================================================
+// OVERGROWN — audio.js
+// ==================================================================================================
+// EN: Plays the songs and listens to them with the browser's Web Audio API. Every frame it turns the
+//     sound into a few numbers from 0 to 1 that the rest of the piece uses: the energy of the bass, mids
+//     and highs, the kick, how intense the song is, when a drop lands, and the tempo (BPM). It also handles
+//     the three songs on one shared timeline and the "tape stop" when the hand closes. All three songs
+//     were composed by me in Ableton Live. Code written with Claude (Anthropic).
 //
-//   AUD.low / mid / high   energy of the three bands, each measured against its own recent range
-//   AUD.intensity          how intense the music is right now (fast to rise, slower to fall)
-//   AUD.kick, AUD.hit      kick envelope / true on the frame a kick is detected (spectral flux)
-//   AUD.drive              how steadily the kicks keep coming
-//   AUD.power              "hard" gate: high only when the track is intense AND driven by the kick.
-//                          The dry pulses of the visual (light flashes, camera punches) use this,
-//                          so they only happen in the strongest moments.
-//   AUD.drop, AUD.lift     true on the frame a drop lands (intense after a quiet stretch) / its afterglow
-//
-// Levels are measured in decibels (the analyser already reports dB), relative to a range that adapts to the
-// track over about half a minute: quiet parts read low and full parts read high whatever the master volume.
-//
-//   AUD.bpm, AUD.tempo     the tempo of the song, found by listening (120 until it is sure); tempo 0..1 from
-//                          about 85 to 165 BPM. The walk goes faster with faster songs.
-//   AUD.beat               where we are inside the beat, 0..1 (0 = on the beat): the footsteps follow it.
-//
-// SONGS: they all run on ONE time line, as if they were all playing together and the hand only chose which
-// one to hear: AUD.start() plays the first one from the beginning; AUD.change(+1 / -1) brings in the next
-// (or previous) one at the same point of the line, while the current one slows down and fades out.
-// Each file is downloaded whole and decoded, which works the same in every browser and with any server.
-// HOLD (handtrack.js): AUD.setHold(h) slows the track down like a turntable being stopped by hand, closes
-// a low-pass filter and fades it out; at h = 1 the music stands still, and it starts again where it was.
+// IT: Suona le canzoni e le ascolta con la Web Audio API del browser. A ogni fotogramma trasforma il suono
+//     in pochi numeri da 0 a 1 che il resto dell'opera usa: l'energia di bassi, medi e alti, il kick,
+//     quanto è intensa la canzone, quando arriva un drop e il tempo (BPM). Gestisce anche le tre canzoni su
+//     una sola linea temporale e il "tape stop" quando la mano si chiude. Le tre canzoni sono composte da
+//     me in Ableton Live. Codice scritto con Claude (Anthropic).
+// ==================================================================================================
 
+// ---- THE AUD OBJECT — L'OGGETTO AUD ----
+// EN: One object holds the whole sound state. The public readings (low, mid, high, intensity, kick,
+//     power, drop, bpm, beat) are read by the other files. The ones starting with _ are internal
+//     memory. spec is a typed array (Float32Array) of 64 values, a small picture of the spectrum.
+//     bytes and decoded remember the songs already downloaded, so they are not loaded twice.
+//
+// IT: Un oggetto contiene tutto lo stato del suono. Le letture pubbliche (low, mid, high, intensity,
+//     kick, power, drop, bpm, beat) vengono lette dagli altri file. Quelle che iniziano con _ sono
+//     memoria interna. spec è un array tipizzato (Float32Array) di 64 valori, una piccola immagine
+//     dello spettro. bytes e decoded ricordano le canzoni già scaricate, così non vengono caricate due
+//     volte.
 const AUD = {
   mode: "none",
   ac: null,
@@ -69,6 +69,14 @@ const AUD = {
   _bpmT: 0,
   _bpmVotes: [],
 
+  // ---- THE AUDIO CHAIN — LA CATENA AUDIO ----
+  // EN: Built once, inside the PLAY click (browsers need a click). The sound goes song -> low-pass
+  //     filter -> volume -> speakers and analyser. The analyser (FFT) splits the sound into
+  //     frequencies; the filter and volume are used when the hand holds time.
+  //
+  // IT: Costruita una volta, dentro il clic su PLAY (i browser vogliono un clic). Il suono va canzone
+  //     -> filtro passa-basso -> volume -> casse e analizzatore. L'analizzatore (FFT) divide il suono
+  //     in frequenze; filtro e volume servono quando la mano ferma il tempo.
   ensureCtx() {
     // created inside the PLAY click (browsers require a gesture)
     if (!this.ac) {
@@ -91,6 +99,21 @@ const AUD = {
     if (this.ac.state === "suspended") this.ac.resume();
   },
 
+  // ---- THE SONGS — LE CANZONI ----
+  // EN: load() downloads a song in pieces with a for loop, to show the percentage, and keeps it.
+  //     decode() turns it into playable sound and keeps only the last two in memory (a Map).
+  //     voiceFor() creates one playing song with its own volume. start() plays the first song and
+  //     downloads the others in the background with forEach. stop() fades out. change() is async: it
+  //     waits for the next song, then the old one slows down and fades out while the new one fades in
+  //     at the same point of the shared timeline, so the songs feel like layers of the same walk.
+  //
+  // IT: load() scarica una canzone a pezzi con un ciclo for, per mostrare la percentuale, e la
+  //     conserva. decode() la trasforma in suono riproducibile e tiene in memoria solo le ultime due
+  //     (una Map). voiceFor() crea una canzone in riproduzione con il suo volume. start() fa partire
+  //     la prima canzone e scarica le altre in sottofondo con forEach. stop() la fa sfumare. change()
+  //     è async: aspetta la canzone successiva, poi la vecchia rallenta e sfuma mentre la nuova entra
+  //     nello stesso punto della linea temporale condivisa, così le canzoni sembrano strati della
+  //     stessa camminata.
   // ---------- the songs ----------
   track(i) {
     const L = CONFIG.tracks;
@@ -213,6 +236,15 @@ const AUD = {
     }
   },
 
+  // ---- HOLD: THE TAPE STOP — HOLD: IL TAPE STOP ----
+  // EN: h goes from 0 (normal) to 1 (fist closed). The shared timeline moves at the speed of the song,
+  //     so it stops too. As the hand closes, the song slows down and drops in pitch like a record
+  //     stopped by hand, the filter makes it more muffled and the volume fades.
+  //
+  // IT: h va da 0 (normale) a 1 (pugno chiuso). La linea temporale condivisa si muove alla velocità
+  //     della canzone, quindi si ferma anche lei. Mentre la mano si chiude, la canzone rallenta e
+  //     scende di tono come un disco frenato con la mano, il filtro la rende più ovattata e il volume
+  //     sfuma.
   // 0 = playing normally, 1 = standing still (hand closed in a fist)
   setHold(h) {
     this.hold = h;
@@ -231,6 +263,14 @@ const AUD = {
     this.voice.src.playbackRate.setTargetAtTime(Math.max(0, 1 - h), now, 0.03); // a true tape stop
   },
 
+  // ---- ADAPTIVE LEVELS — LIVELLI ADATTIVI ----
+  // EN: Every reading is compared with the recent lowest and highest values of that song, so quiet
+  //     parts read low and loud parts read high, whatever the volume. In the first seconds of a song
+  //     it learns fast, then slowly, remembering about two minutes.
+  //
+  // IT: Ogni lettura viene confrontata con i valori più bassi e più alti recenti di quella canzone,
+  //     così le parti tranquille leggono basso e quelle forti alto, qualunque sia il volume. Nei primi
+  //     secondi di una canzone impara in fretta, poi lentamente, ricordando circa due minuti.
   // map a dB-like value into 0..1 against its own adaptive range
   adapt(name, v, dt) {
     const r = this.R[name] || (this.R[name] = { lo: v, hi: v + 0.05 });
@@ -242,6 +282,22 @@ const AUD = {
     return U.clamp(((v - r.lo) / Math.max(0.2, r.hi - r.lo)) * this.sens);
   },
 
+  // ---- FINDING THE TEMPO — TROVARE IL TEMPO ----
+  // EN: The moments when the sound "hits" (onsets) of the last 8 seconds are stored in an array. Every
+  //     half second findTempo() compares this rhythm with itself shifted by different delays
+  //     (autocorrelation): the delay that matches best is the time between two beats, which gives the
+  //     BPM. A for loop tries every tempo from 68 to 182
+  //     BPM, slightly preferring usual dance tempos. The last five results vote (median) so one wrong
+  //     reading does not change the tempo. beat counts from 0 to 1 inside each beat and is pulled onto
+  //     the kicks: the footsteps of the camera follow it.
+  //
+  // IT: I momenti in cui il suono "colpisce" (onset) degli ultimi 8 secondi vengono salvati in un
+  //     array. Ogni mezzo secondo findTempo() confronta questo ritmo con se stesso spostato di ritardi
+  //     diversi (autocorrelazione): il ritardo che combacia meglio è il tempo tra due battiti, che dà
+  //     i BPM. Un ciclo for prova ogni tempo da 68 a 182 BPM, preferendo un po' i tempi tipici della
+  //     musica dance. Gli ultimi cinque risultati votano (mediana) così una lettura sbagliata non
+  //     cambia il tempo. beat conta da 0 a 1 dentro ogni battito e viene allineato ai kick: i passi
+  //     della camera lo seguono.
   // ---------- tempo: autocorrelation of the onsets of the last 8 seconds ----------
   resetTempo() {
     this._on = [];
@@ -321,6 +377,15 @@ const AUD = {
     this.tempo = U.clamp((this.bpm - 85) / 80);
   },
 
+  // ---- LISTENING: FREQUENCY BANDS AND KICK — ASCOLTO: BANDE DI FREQUENZA E KICK ----
+  // EN: getByteFrequencyData fills an array with the energy of each frequency. band() sums a range
+  //     with a for loop: bass (35 to 150 Hz), mids, highs. The kick is found with spectral flux: how
+  //     much the bass jumped since the last frame, compared with its usual jump.
+  //
+  // IT: getByteFrequencyData riempie un array con l'energia di ogni frequenza. band() somma un
+  //     intervallo con un ciclo for: bassi (da 35 a 150 Hz), medi, alti. Il kick si trova con lo
+  //     spectral flux: quanto sono saliti i bassi dall'ultimo fotogramma, rispetto al loro salto
+  //     abituale.
   analyse(dt) {
     if (!this.an) return { low: 0, mid: 0, high: 0, full: 0, hit: false }; // before PLAY: silence
     this.an.getByteFrequencyData(this.freq);
@@ -362,6 +427,19 @@ const AUD = {
     };
   },
 
+  // ---- FROM SOUND TO FEELINGS — DAL SUONO ALLE SENSAZIONI ----
+  // EN: update() turns the raw readings into smooth values with ease (fast to rise, slow to fall).
+  //     kick jumps to 1 and fades. drive measures how steadily kicks keep coming. intensity mixes
+  //     bass, loudness, highs and drive. power is high only when the song is intense AND driven by the
+  //     kick, so the strong light pulses only happen in the strongest moments. drop is a small state
+  //     machine: after at least 4 quiet seconds, full power coming back is a drop.
+  //
+  // IT: update() trasforma le letture grezze in valori morbidi con ease (veloci a salire, lenti a
+  //     scendere). kick salta a 1 e svanisce. drive misura quanto regolarmente arrivano i kick.
+  //     intensity mescola bassi, volume, alti e drive. power è alto solo quando la canzone è intensa E
+  //     guidata dal kick, così gli impulsi forti di luce arrivano solo nei momenti più forti. drop è
+  //     una piccola macchina a stati: dopo almeno 4 secondi tranquilli, il ritorno della piena potenza
+  //     è un drop.
   update(dt) {
     this.time += dt / 60;
     const raw = this.analyse(dt);
@@ -413,6 +491,11 @@ const AUD = {
     this.lift *= Math.pow(0.985, dt);
   },
 
+  // ---- THE SOUND PANEL (H) — IL PANNELLO DEL SUONO (H) ----
+  // EN: Draws the readings as text bars, built from an array of lines and drawn with forEach.
+  //
+  // IT: Disegna le letture come barre di testo, costruite da un array di righe e disegnate con
+  //     forEach.
   hud(ctx, lines) {
     // the sound readings, key H
     if (!this.showHUD) return;

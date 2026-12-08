@@ -1,20 +1,29 @@
-// CANOPY — handtrack.js
-// Optional: hand gestures. Press G to switch it on, G again to switch it off.
+// ==================================================================================================
+// OVERGROWN — handtrack.js
+// ==================================================================================================
+// EN: Optional hand control, switched on and off with G. The webcam watches your hands with MediaPipe's
+//     Gesture Recognizer (Google), which finds 21 points on each hand and recognises gestures like a thumb
+//     up. Closing the hand slowly holds time: everything slows down, the music drops in pitch like a record
+//     stopped by hand, and a closed fist freezes it all. Open the hand or take it away and everything
+//     continues. A thumb up or a slow clap moves to the next song. Written with Claude (Anthropic).
 //
-//   HOLD TIME — close your hand. The more it closes, the more everything slows down: the walk, the fog, the
-//   light, the animals, and the music, which drops in pitch like a record slowed by hand, gets muffled and
-//   fades. With a closed fist everything stands still, for as long as you keep it closed. Open the hand, or
-//   take it out of the picture, and everything starts again from where it was.
-//   Head tracking (key C) keeps working while time is held: you can look around the frozen forest.
-//
-//   NEXT SONG — thumb up, held for about half a second (lower it before the next one),
-//               or a slow clap: both hands apart in front of the camera, then palms together.
-//
-//   How closed the hand is: for each finger, the distance from the wrist to the fingertip compared with
-//   the distance from the wrist to the knuckle (about 1.9 with an open hand, about 1 with a fist).
-//   The thumb up is recognised by MediaPipe's gesture model (Google), which also tells it apart from a fist.
-//   Needs camera.js (the shared webcam and MediaPipe). Key H shows what the camera sees.
+// IT: Controllo opzionale con la mano, acceso e spento con G. La webcam osserva le mani con il Gesture
+//     Recognizer di MediaPipe (Google), che trova 21 punti su ogni mano e riconosce gesti come il pollice
+//     in su. Chiudere piano la mano ferma il tempo: tutto rallenta, la musica scende di tono come un disco
+//     frenato con la mano, e un pugno chiuso blocca tutto. Aprendo la mano o togliendola, tutto riparte.
+//     Un pollice in su o un battito di mani lento passa alla canzone successiva. Scritto con Claude
+//     (Anthropic).
+// ==================================================================================================
 
+// ---- THE HANDTRACK OBJECT — L'OGGETTO HANDTRACK ----
+// EN: One object that holds the state of the hand control: on or off, the last reading, how closed the
+//     hand is, the thumb timer and the clap state. open and fist are the reference values for an open
+//     hand and a fist, thumb and clap are small settings objects (how long, how sure, how far).
+//
+// IT: Un oggetto che contiene lo stato del controllo con la mano: acceso o spento, l'ultima lettura,
+//     quanto è chiusa la mano, il timer del pollice e lo stato del battito di mani. open e fist sono i
+//     valori di riferimento per mano aperta e pugno, thumb e clap sono piccoli oggetti di impostazioni
+//     (quanto a lungo, quanto sicuro, quanto lontano).
 const HandTrack = {
   on: false,
   busy: false,
@@ -41,6 +50,17 @@ const HandTrack = {
   MODEL:
     "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
 
+  // ---- SWITCHING ON AND OFF — ACCENDERE E SPEGNERE ----
+  // EN: toggle() is a small state machine: OFF, LOADING (download the model and open the camera) and
+  //     ON. It is async because loading takes time, and await waits for each step. busy stops a second
+  //     press while it is still loading. try / catch / finally handles errors: if the camera is not
+  //     allowed, it shows a message and goes back to OFF.
+  //
+  // IT: toggle() è una piccola macchina a stati: SPENTO, CARICAMENTO (scarica il modello e apre la
+  //     camera) e ACCESO. È async perché il caricamento richiede tempo, e await aspetta ogni
+  //     passaggio. busy blocca una seconda pressione mentre sta ancora caricando. try / catch /
+  //     finally gestisce gli errori: se la camera non è permessa, mostra un messaggio e torna a
+  //     SPENTO.
   async toggle() {
     if (this.on) {
       this.on = false;
@@ -87,6 +107,14 @@ const HandTrack = {
     }
   },
 
+  // ---- HOW CLOSED IS THE HAND — QUANTO È CHIUSA LA MANO ----
+  // EN: For each of the four fingers, a for...of loop compares the distance wrist to fingertip with
+  //     the distance wrist to knuckle (the numbers are MediaPipe's point numbers). An open hand gives
+  //     about 1.9, a fist about 1. The average becomes a value from 0 (open) to 1 (closed).
+  //
+  // IT: Per ognuna delle quattro dita, un ciclo for...of confronta la distanza polso-punta con la
+  //     distanza polso-nocca (i numeri sono i numeri dei punti di MediaPipe). Una mano aperta dà circa
+  //     1,9, un pugno circa 1. La media diventa un valore da 0 (aperta) a 1 (chiusa).
   // how closed one hand is, 0 (open) .. 1 (fist)
   closure(L) {
     const d = (a, b) =>
@@ -102,6 +130,18 @@ const HandTrack = {
     return U.clamp((this.open - s / 4) / (this.open - this.fist));
   },
 
+  // ---- EVERY FRAME — A OGNI FOTOGRAMMA ----
+  // EN: About 20 times a second it asks MediaPipe what the camera sees. forEach goes through the hands
+  //     found: a thumb up does not count as a closed hand, otherwise it keeps the most closed one.
+  //     Then it checks the clap and the thumb. Finally it sets Canopy.hold: a relaxed hand does
+  //     nothing, then the hold follows how closed the hand is, with lerp so it changes smoothly. If no
+  //     hand is seen, hold goes back to 0 and everything starts again.
+  //
+  // IT: Circa 20 volte al secondo chiede a MediaPipe cosa vede la camera. forEach scorre le mani
+  //     trovate: un pollice in su non conta come mano chiusa, altrimenti tiene la più chiusa. Poi
+  //     controlla il battito di mani e il pollice. Infine imposta Canopy.hold: una mano rilassata non
+  //     fa niente, poi il blocco segue quanto è chiusa la mano, con lerp così cambia in modo morbido.
+  //     Se non vede nessuna mano, hold torna a 0 e tutto riparte.
   // called every frame by the engine (with the real frame time, not the held one): sets Canopy.hold
   update(dt) {
     const now = performance.now();
@@ -149,6 +189,20 @@ const HandTrack = {
     if (Canopy.hold < 0.002) Canopy.hold = 0;
   },
 
+  // ---- THUMB UP AND CLAP — POLLICE IN SU E BATTITO DI MANI ----
+  // EN: watchThumb() is a state machine: the thumb must stay up for half a second to change song, then
+  //     it is "disarmed" until the thumb comes down, so holding it does not skip many songs.
+  //     watchClap() measures the distance between the centres of the two hands, in hand sizes: if the
+  //     hands go from apart (more than 2) to together (less than 1) within 1.5 seconds, it is a clap.
+  //     It also works when the two hands merge into one for the camera. clapped() changes song and
+  //     waits before allowing another one.
+  //
+  // IT: watchThumb() è una macchina a stati: il pollice deve restare su per mezzo secondo per cambiare
+  //     canzone, poi viene "disarmato" finché il pollice non si abbassa, così tenerlo alzato non salta
+  //     tante canzoni. watchClap() misura la distanza tra i centri delle due mani, in grandezze di
+  //     mano: se le mani passano da lontane (più di 2) a unite (meno di 1) entro 1,5 secondi, è un
+  //     battito. Funziona anche quando per la camera le due mani si fondono in una. clapped() cambia
+  //     canzone e aspetta prima di permetterne un altro.
   // thumb up held for half a second → next song; then the thumb has to come down before the next one
   watchThumb(up, now) {
     if (!up) {
@@ -217,6 +271,14 @@ const HandTrack = {
     Canopy.changeSong(1);
   },
 
+  // ---- READINGS AND ICON — LETTURE E ICONA ----
+  // EN: info() writes a line for the H panel (gesture, how closed, thumb timer, distance between
+  //     hands). badge() draws the small ring in the corner: it fills as the hand closes, and an outer
+  //     ring fills while the thumb is up.
+  //
+  // IT: info() scrive una riga per il pannello H (gesto, quanto è chiusa, timer del pollice, distanza
+  //     tra le mani). badge() disegna il piccolo anello nell'angolo: si riempie mentre la mano si
+  //     chiude, e un anello esterno si riempie mentre il pollice è su.
   info() {
     // a line for the readings (key H)
     if (!this.on) return "hand  off (G)";

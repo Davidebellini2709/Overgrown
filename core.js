@@ -1,26 +1,30 @@
-// CANOPY — core.js
-// The engine. It knows nothing about trees, roads or deer: it runs MODULES and keeps the shared state
-// (camera, time of day, weather, fog). Modules register themselves:
+// ==================================================================================================
+// OVERGROWN — core.js
+// ==================================================================================================
+// EN: The engine. It keeps the state of the world (camera, clock, time of day, weather, fog) and, every
+//     frame, asks each module (sky, forest, road, animals, light...) to draw its part. Modules plug in
+//     with Canopy.layer(), and config.js chooses which ones to use. The look is inspired by TouchDesigner
+//     point clouds and Treehugger, and the light comes from my photos. Code written with Claude (Anthropic).
 //
-//   Canopy.layer(name, def)       a layer of the scene; list its name in CONFIG.scene
-//   Canopy.building(name, def)    a building that can appear beside a road (road.js)
-//   Canopy.creature(name, def)    something that appears in the forest (creatures.js)
-//
-// A layer is an object with any of these optional functions:
-//   init()            build its sprites and particles once
-//   back(c)           draw behind everything
-//   items(c, list)    push things that must be sorted by distance: list.push({ z, draw(c) {...} })
-//   front(c)          draw on top of the finished scene
-// `c` is the frame context: c.ctx, c.t (seconds), c.dt, c.W, c.H, c.hz (horizon y), c.f (focal length),
-// c.camH (eye height), c.cos / c.sin (camera rotation), c.P (current colours of the day), c.wx (weather),
-// c.sun, c.I (music intensity). Sound readings are in AUD.
-//
-// Fog is built in: while the sorted items are drawn, a thin veil of fog is laid over the whole picture at
-// fixed distances, so far things pass through more veils than near ones. No horizontal fog band.
-//
-// TIME: the scene runs on its own clock (Canopy.clock), which starts at PLAY at the dawn, and which the
-// hand can slow down and stop (Canopy.hold, from handtrack.js): c.t and c.dt slow down with it.
+// IT: Il motore. Tiene lo stato del mondo (camera, orologio, momento del giorno, meteo, nebbia) e, a ogni
+//     fotogramma, chiede a ogni modulo (cielo, foresta, strada, animali, luce...) di disegnare la sua
+//     parte. I moduli si collegano con Canopy.layer() e config.js sceglie quali usare. L'estetica si ispira
+//     alle nuvole di punti di TouchDesigner e a Treehugger, la luce viene dalle mie foto. Codice scritto
+//     con Claude (Anthropic).
+// ==================================================================================================
 
+// ---- STATE OF THE WORLD — STATO DEL MONDO ----
+// EN: ZFAR and XW are the size of the world, which repeats like a treadmill so a few trees make an
+//     endless forest. FOG_BREAKS is an array of distances where fog is painted. Canopy is one object
+//     that holds the whole state of the scene (camera, colours, weather, clock, quality, and hold, how
+//     much the hand stops time). It is an object and not a class because there is only one world. Each
+//     module file adds itself with a name, for example Canopy.layer('forest', {...}).
+//
+// IT: ZFAR e XW sono la grandezza del mondo, che si ripete come un tapis roulant così pochi alberi
+//     fanno una foresta infinita. FOG_BREAKS è un array di distanze dove viene dipinta la nebbia.
+//     Canopy è un oggetto che contiene tutto lo stato della scena (camera, colori, meteo, orologio,
+//     qualità e hold, quanto la mano ferma il tempo). È un oggetto e non una classe perché il mondo è
+//     uno solo. Ogni file modulo si aggiunge con un nome, per esempio Canopy.layer('forest', {...}).
 const ZFAR = CONFIG.world.depth,
   XW = CONFIG.world.width;
 const FOG_BREAKS = [
@@ -61,6 +65,18 @@ const Canopy = {
     this.creatures[name] = def;
   },
 
+  // ---- TIME OF DAY AND WEATHER — MOMENTO DEL GIORNO E METEO ----
+  // EN: The day is a state machine that loops through predawn, dawn, day, sunset and night. Each state
+  //     holds for a while and then blends into the next, with colours taken from my photos, and the
+  //     cycle starts just before dawn. The weather is procedural: rain, fog, haze and clouds each
+  //     follow a slow noise curve, so it is always different and never jumps. The first two minutes
+  //     stay clear for the sunrise.
+  //
+  // IT: Il giorno è una macchina a stati che gira in ciclo tra predawn, dawn, day, sunset e night.
+  //     Ogni stato resta per un po' e poi sfuma nel successivo, con colori presi dalle mie foto, e il
+  //     ciclo parte poco prima dell'alba. Il meteo è procedurale: pioggia, nebbia, foschia e nuvole
+  //     seguono ognuna una curva di rumore lenta, così è sempre diverso e non fa salti. I primi due
+  //     minuti restano sereni per l'alba.
   // ---------- time of day: hold each moment, then blend into the next ----------
   phase(t) {
     const names = CONFIG.cycle.filter((n) => PHASES[n]);
@@ -113,6 +129,14 @@ const Canopy = {
     }
   },
 
+  // ---- THE CAMERA — LA CAMERA ----
+  // EN: The camera walks by itself. It goes faster with intense or fast songs (BPM), takes a small
+  //     step on every beat, wanders sideways following noise and turns toward roads and buildings.
+  //     lerp makes every change smooth.
+  //
+  // IT: La camera cammina da sola. Va più veloce con canzoni intense o veloci (BPM), fa un piccolo
+  //     passo a ogni battito, si sposta di lato seguendo il rumore e si gira verso strade ed edifici.
+  //     lerp rende ogni cambiamento morbido.
   // ---------- camera: walks forward, wanders sideways and TURNS toward where it is going ----------
   moveCamera(t, dt) {
     const C = CONFIG.camera,
@@ -143,6 +167,18 @@ const Canopy = {
     cam.yaw = U.lerp(cam.yaw, U.clamp(yawT, -0.4, 0.4), 0.025 * dt);
   },
 
+  // ---- SMALL HELPERS — PICCOLE FUNZIONI ----
+  // EN: cleared() uses a for...of loop to check if a road clears the forest, and waveAt() gives the
+  //     brightness of the ring of light sent by a strong kick. start() loops through the modules and
+  //     builds each one, begin() restarts the clock at dawn. say() shows the song title for 6 seconds.
+  //     toMenu() switches from PLAYING to MENU, and changeSong() loads the next song with a promise
+  //     (.then when ready, .catch if it fails).
+  //
+  // IT: cleared() usa un ciclo for...of per sapere se una strada libera la foresta, e waveAt() dà la
+  //     luminosità dell'anello di luce mandato da un kick forte. start() scorre i moduli e costruisce
+  //     ognuno, begin() fa ripartire l'orologio dall'alba. say() mostra il titolo della canzone per 6
+  //     secondi. toMenu() passa da RIPRODUZIONE a MENU, e changeSong() carica la canzone successiva
+  //     con una promise (.then quando è pronta, .catch se fallisce).
   // how much the forest is cleared at a world position (roads and lots), 0..1
   cleared(wx, wz) {
     let m = 0;
@@ -217,6 +253,12 @@ const Canopy = {
       );
   },
 
+  // ---- FOG — NEBBIA ----
+  // EN: Paints one soft veil of fog over the whole image at one distance, with gradients, so there is
+  //     never a hard line.
+  //
+  // IT: Dipinge un velo di nebbia morbido su tutta l'immagine a una certa distanza, con dei gradienti,
+  //     così non c'è mai una linea netta.
   fogSlice(c, i) {
     const { ctx, W, hz, f, camH, P } = c,
       b = FOG_BREAKS[i],
@@ -245,6 +287,22 @@ const Canopy = {
     ctx.globalAlpha = 1;
   },
 
+  // ---- frame(): THE MAIN LOOP — frame(): IL CICLO PRINCIPALE ----
+  // EN: Runs every frame. dt is the scene time: when the fist closes, hold goes to 1, dt goes to 0 and
+  //     everything stops, while the head still uses real time to look around. If the computer is slow
+  //     the resolution goes down. Strong kicks send a ring of light, drops a flash, bass thickens the
+  //     fog. The 3D world is drawn in perspective (x divided by distance), and the head turns the view
+  //     and moves the horizon. Modules put their objects in an array, the array is sorted from far to
+  //     near, and a for...of loop draws them while a while loop adds the fog in between, so far things
+  //     get more fog.
+  //
+  // IT: Gira a ogni fotogramma. dt è il tempo della scena: quando il pugno si chiude, hold va a 1, dt
+  //     va a 0 e tutto si ferma, mentre la testa usa ancora il tempo reale per guardarsi intorno. Se
+  //     il computer è lento la risoluzione si abbassa. I kick forti mandano un anello di luce, i drop
+  //     un lampo, i bassi addensano la nebbia. Il mondo 3D è disegnato in prospettiva (x diviso la
+  //     distanza), e la testa gira la vista e sposta l'orizzonte. I moduli mettono i loro oggetti in
+  //     un array, l'array viene ordinato dal lontano al vicino e un ciclo for...of li disegna mentre
+  //     un ciclo while aggiunge la nebbia in mezzo, così le cose lontane hanno più nebbia.
   frame() {
     const ctx = drawingContext,
       rt = millis() / 1000,
@@ -374,6 +432,16 @@ const Canopy = {
   },
 };
 
+// ---- p5.js FUNCTIONS AND KEYS — FUNZIONI DI p5.js E TASTI ----
+// EN: p5 calls setup() once and draw() every frame. draw() is a small state machine: first frame dark
+//     screen, second frame build the forest and enable PLAY, then draw the scene. The other functions
+//     size the canvas (16:9 or fullscreen) and handle the keys F, P, H, C and G, which work with the
+//     mouse over the image.
+//
+// IT: p5 chiama setup() una volta e draw() a ogni fotogramma. draw() è una piccola macchina a stati:
+//     primo fotogramma schermo scuro, secondo costruisce la foresta e attiva PLAY, poi disegna la
+//     scena. Le altre funzioni dimensionano il canvas (16:9 o schermo intero) e gestiscono i tasti F,
+//     P, H, C e G, che funzionano con il mouse sopra l'immagine.
 // ---------- p5 entry points ----------
 function holderEl() {
   return document.getElementById("sketch-holder") || document.body;
@@ -453,6 +521,12 @@ function keyPressed() {
   if (k === "g" && typeof HandTrack !== "undefined") HandTrack.toggle();
 }
 
+// ---- THE PLAY SCREEN — LA SCHERMATA PLAY ----
+// EN: Browsers need a click before playing sound. The states are MENU (wait for the forest), LOADING
+//     (download the song), PLAYING (start at dawn) or ERROR (show a message).
+//
+// IT: I browser vogliono un clic prima di suonare. Gli stati sono MENU (aspetta la foresta),
+//     CARICAMENTO (scarica la canzone), RIPRODUZIONE (parte dall'alba) o ERRORE (mostra un messaggio).
 // ---------- start screen: one PLAY button (browsers allow sound only after a click) ----------
 function makeGate() {
   const d = document.createElement("div");
