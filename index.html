@@ -97,6 +97,21 @@
         background: #05080a;
         overflow: hidden;
       }
+      /* the one key not shown inside the piece, right under it */
+      .hero-bar {
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .hero-bar p {
+        margin: 0;
+      }
+      .hero-bar kbd {
+        font-size: 11px;
+        padding: 2px 6px;
+        margin-right: 8px;
+      }
 
       /* ---------- title block: text on the left, project facts on the right ---------- */
       .intro {
@@ -359,6 +374,9 @@
       <!-- THE PIECE: p5 places its canvas here -->
       <section id="experience" class="hero">
         <div id="sketch-holder"></div>
+        <div class="hero-bar">
+          <p><kbd>P</kbd>back to the start screen</p>
+        </div>
       </section>
 
       <!-- TITLE, CATCHLINE, INTRO + FACTS -->
