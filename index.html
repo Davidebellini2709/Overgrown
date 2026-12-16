@@ -86,53 +86,16 @@
       }
 
       /* ---------- the live piece, where the hero video would be ---------- */
-           /* the short instructions right under the piece */
-      .hero-bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 12px 28px;
-        flex-wrap: wrap;
-        padding: 14px 18px 12px;
-        border-bottom: 1px solid var(--line);
-        font-size: 13px;
-        color: var(--muted);
+      .hero {
+        max-width: var(--max);
+        margin: 0 auto;
+        padding: 0 var(--pad);
       }
-      .hero-bar ul {
-        list-style: none;
-        margin: 0;
-        padding: 0;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 26px;
-      }
-      .hero-bar li {
-        white-space: nowrap;
-      }
-      .hero-bar li b {
-        color: var(--fg);
-        font-weight: 600;
-      }
-      .hero-bar kbd {
-        font-size: 11px;
-        padding: 2px 6px;
-        margin-right: 6px;
-      }
-      .hero-bar button {
-        font: inherit;
-        font-size: 12px;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--fg);
-        background: none;
-        border: 0;
-        border-bottom: 1px solid var(--line);
-        padding: 0 0 2px;
-        cursor: pointer;
-      }
-      .hero-bar button:hover {
-        color: var(--amber);
-        border-color: currentColor;
+      #sketch-holder {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #05080a;
+        overflow: hidden;
       }
 
       /* ---------- title block: text on the left, project facts on the right ---------- */
@@ -285,7 +248,7 @@
         color: var(--muted);
       }
 
-      /* ---------- instructions and credits: label and value rows ---------- */
+      /* ---------- credits: label and value rows ---------- */
       .rows {
         margin: 8px 0 0;
         border-top: 1px solid var(--line);
@@ -376,6 +339,8 @@
     <!-- optional: head tracking (key C) -->
     <script src="handtrack.js"></script>
     <!-- optional: hand gestures (key G) -->
+    <script src="guide.js"></script>
+    <!-- the instructions shown one by one after PLAY -->
   </head>
 
   <body>
@@ -385,7 +350,6 @@
         <nav>
           <a href="#experience">Experience</a>
           <a href="#concept">Concept</a>
-          <a href="#instructions">Instructions</a>
           <a href="#about">About</a>
         </nav>
       </div>
@@ -395,18 +359,7 @@
       <!-- THE PIECE: p5 places its canvas here -->
       <section id="experience" class="hero">
         <div id="sketch-holder"></div>
-               <div class="hero-bar">
-          <ul>
-            <li><b>Press PLAY</b> · best with headphones</li>
-            <li><kbd>C</kbd>head control, look around</li>
-            <li><kbd>G</kbd>hand control</li>
-            <li><b>Fist</b> stops time and music</li>
-            <li><b>Thumb up 1 s</b> next song</li>
-            <li><kbd>F</kbd>fullscreen</li>
-            <li><kbd>P</kbd>restart</li>
-          </ul>
-          <button type="button" onclick="toggleFullscreen()">Fullscreen</button>
-        </div>
+      </section>
 
       <!-- TITLE, CATCHLINE, INTRO + FACTS -->
       <div class="wrap">
@@ -426,21 +379,17 @@
           <div class="facts">
             <dl>
               <div>
-                <dt>Author</dt>
-                <dd>Davide Bellini</dd>
-              </div>
-              <div>
                 <dt>Year</dt>
                 <dd>2026</dd>
               </div>
               <div>
                 <dt>Type</dt>
-                <dd>Interactive audiovisual experience</dd>
+                <dd>Interactive audiovisual installation</dd>
               </div>
               <div>
                 <dt>Specifications</dt>
                 <dd class="caps">
-                  Browser, p5.js, MediaPipe, webcam control, audio reactive system
+                  Browser, p5.js, MediaPipe, webcam, projector, speakers
                 </dd>
               </div>
               <div>
@@ -534,10 +483,10 @@
         </div>
 
         <blockquote>
-          <p>“The making of atmospheres is… setting the conditions in which the atmosphere appears.”</p>
-          <cite>Gernot Böhme, The Art of the Stage Set as a Paradigm for an Aesthetics of Atmospheres</cite>
+          <p>“Photographs capture a moment, but they stay still.”</p>
+          <cite>Davide Bellini</cite>
         </blockquote>
-        
+
         <section class="block">
           <div class="label">From photograph to an interactive experience</div>
           <div class="body">
@@ -632,7 +581,7 @@
             />
             <figcaption>
               <b>IMG. 008</b
-              ><span>Rust and Wood. Photo Davide Bellini</span>
+              ><span>Bowen Island, British Columbia. Photo Davide Bellini</span>
             </figcaption>
           </figure>
           <figure>
@@ -643,66 +592,10 @@
             />
             <figcaption>
               <b>IMG. 009</b
-              ><span>Rust and Wood. Photo Davide Bellini</span>
+              ><span>Bowen Island, British Columbia. Photo Davide Bellini</span>
             </figcaption>
           </figure>
         </div>
-
-        <!-- INSTRUCTIONS -->
-        <section id="instructions" class="block">
-          <div class="label">Instructions</div>
-          <div class="body">
-            <h2>Press play and start the walk.</h2>
-            <p>
-              The walk always begins at dawn. Everything else happens by itself,
-              following the music. The keys work while the pointer is over the
-              image. Head and hand tracking ask for the camera, run entirely in
-              the browser, and no image leaves your computer.
-            </p>
-            <dl class="rows">
-              <div>
-                <dt>Play</dt>
-                <dd>Press PLAY to start the music and the walk.</dd>
-              </div>
-              <div>
-                <dt>Fullscreen</dt>
-                <dd>Double click the image, or press <kbd>F</kbd>.</dd>
-              </div>
-              <div>
-                <dt>Look around</dt>
-                <dd>
-                  Press <kbd>C</kbd> and hold your head still for a second, then
-                  turn or tilt it (maximum 45 degrees) to look around the
-                  forest.
-                </dd>
-              </div>
-              <div>
-                <dt>Hold time</dt>
-                <dd>
-                  Press <kbd>G</kbd> and show your hand. The more you close your
-                  fist, the slower everything gets. A closed fist stops time and
-                  the music. Open your hand to let it go.
-                </dd>
-              </div>
-              <div>
-                <dt>Next song</dt>
-                <dd>
-                  With <kbd>G</kbd> on, hold a thumb up for a second. The songs
-                  share one timeline, so the next one comes in at the same
-                  moment.
-                </dd>
-              </div>
-              <div>
-                <dt>Sound readings</dt>
-                <dd>Press <kbd>H</kbd>.</dd>
-              </div>
-              <div>
-                <dt>Start again</dt>
-                <dd>Press <kbd>P</kbd> to go back to the PLAY screen.</dd>
-              </div>
-            </dl>
-          </div>
-        </section>
 
         <!-- ABOUT -->
         <section id="about" class="block">

@@ -171,14 +171,14 @@ const Canopy = {
   // EN: cleared() uses a for...of loop to check if a road clears the forest, and waveAt() gives the
   //     brightness of the ring of light sent by a strong kick. start() loops through the modules and
   //     builds each one, begin() restarts the clock at dawn. say() shows the song title for 6 seconds.
-  //     toMenu() switches from PLAYING to MENU, and changeSong() loads the next song with a promise
-  //     (.then when ready, .catch if it fails).
+  //     toMenu() switches from PLAYING to MENU and hides the instructions, and changeSong() loads the
+  //     next song with a promise (.then when ready, .catch if it fails).
   //
   // IT: cleared() usa un ciclo for...of per sapere se una strada libera la foresta, e waveAt() dà la
   //     luminosità dell'anello di luce mandato da un kick forte. start() scorre i moduli e costruisce
   //     ognuno, begin() fa ripartire l'orologio dall'alba. say() mostra il titolo della canzone per 6
-  //     secondi. toMenu() passa da RIPRODUZIONE a MENU, e changeSong() carica la canzone successiva
-  //     con una promise (.then quando è pronta, .catch se fallisce).
+  //     secondi. toMenu() passa da RIPRODUZIONE a MENU e nasconde le istruzioni, e changeSong() carica
+  //     la canzone successiva con una promise (.then quando è pronta, .catch se fallisce).
   // how much the forest is cleared at a world position (roads and lots), 0..1
   cleared(wx, wz) {
     let m = 0;
@@ -231,6 +231,7 @@ const Canopy = {
     if (this.gate && this.gate.isConnected) return;
     AUD.stop();
     this.caption = null;
+    if (typeof Guide !== "undefined") Guide.stop(); // hide the instructions
     makeGate();
     this.onReady();
   },
@@ -523,10 +524,11 @@ function keyPressed() {
 
 // ---- THE PLAY SCREEN — LA SCHERMATA PLAY ----
 // EN: Browsers need a click before playing sound. The states are MENU (wait for the forest), LOADING
-//     (download the song), PLAYING (start at dawn) or ERROR (show a message).
+//     (download the song), PLAYING (start at dawn and the instructions of guide.js) or ERROR.
 //
 // IT: I browser vogliono un clic prima di suonare. Gli stati sono MENU (aspetta la foresta),
-//     CARICAMENTO (scarica la canzone), RIPRODUZIONE (parte dall'alba) o ERRORE (mostra un messaggio).
+//     CARICAMENTO (scarica la canzone), RIPRODUZIONE (parte dall'alba e le istruzioni di guide.js) o
+//     ERRORE.
 // ---------- start screen: one PLAY button (browsers allow sound only after a click) ----------
 function makeGate() {
   const d = document.createElement("div");
@@ -555,6 +557,7 @@ function makeGate() {
         d.remove();
         Canopy.begin();
         Canopy.say(AUD.track(0).title);
+        if (typeof Guide !== "undefined") Guide.start(); // the instructions, one by one
       })
       .catch((e) => {
         go.disabled = false;
